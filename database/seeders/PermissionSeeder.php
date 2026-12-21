@@ -112,6 +112,10 @@ class PermissionSeeder extends Seeder
                 ['name' => 'manage-chop', 'description' => 'Manage CHOP activities, reviews, and settings'],
                 ['name' => 'manage-chop-budget-items', 'description' => 'View all requested budget items, edit prices and export'],
             ],
+            'Employee of the Year' => [
+                ['name' => 'manage-staff-award', 'description' => 'Create Employee of the Year campaigns, nominees and open/close voting'],
+                ['name' => 'view-staff-award-results', 'description' => 'View Employee of the Year ranking and scores'],
+            ],
             'System Settings' => [
                 ['name' => 'manage-settings', 'description' => 'Manage system settings, locations, and configurations'],
                 ['name' => 'view-audit-logs', 'description' => 'View audit logs'],

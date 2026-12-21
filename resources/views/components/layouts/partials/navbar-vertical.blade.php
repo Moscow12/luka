@@ -36,6 +36,10 @@
     if (! $deptPlansInStaffPerformance) {
         $myPerformanceRoutes[] = 'performance.dept.plans';
     }
+    $staffAwardRoutes = ['staff-award.*'];
+    $canManageStaffAward = $isSuperAdmin || ($user?->can('manage-staff-award') ?? false);
+    $canViewStaffAwardResults = $isSuperAdmin || ($user?->can('view-staff-award-results') ?? false);
+    $canVoteStaffAward = $hasEmployeeRecord && \App\Services\StaffAward\BallotService::canVote($user);
     $contractRoutes = ['contracts.list', 'contracts.create', 'contracts.*'];
     $chopRoutes = ['chop.budget.requests', 'chop.reporting', 'chop.director.review', 'chop.activities', 'chop.cost.analysis', 'chop.monitoring', 'chop.settings', 'chop.*'];
     $setupRoutes = ['setup.index', 'setup.location', 'setup.finances', 'setup.vendors', 'setup.approvalconfig', 'setup.assetconfig', 'setup.termination-reasons', 'setup.*'];
@@ -386,6 +390,35 @@
             @if($canApprovePerformance)
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('performance.approve.evaluations') ? 'active' : '' }}" href="{{ route('performance.approve.evaluations') }}"><i class="fa-solid fa-check-double me-2"></i>Approve Evaluations</a>
+            </li>
+            @endif
+        </ul>
+    </li>
+    @endif
+
+    <!-- Employee of the Year: every staff member votes; HR/management manage and see results -->
+    @if($canVoteStaffAward || $canManageStaffAward || $canViewStaffAwardResults)
+    <li class="nav-item dropdown {{ request()->routeIs($staffAwardRoutes) ? 'show' : '' }}">
+        <a class="nav-link dropdown-toggle {{ request()->routeIs($staffAwardRoutes) ? 'active' : '' }}" href="{{ route('staff-award.vote') }}" role="button" data-bs-toggle="dropdown" aria-expanded="{{ request()->routeIs($staffAwardRoutes) ? 'true' : 'false' }}">
+            <span class="nav-icon">
+                <i class="fa-solid fa-award"></i>
+            </span>
+            <span class="text">Employee of the Year</span>
+        </a>
+        <ul class="dropdown-menu flex-column {{ request()->routeIs($staffAwardRoutes) ? 'show' : '' }}">
+            @if($canVoteStaffAward)
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('staff-award.vote') ? 'active' : '' }}" href="{{ route('staff-award.vote') }}"><i class="fa-solid fa-check-to-slot me-2"></i>Vote</a>
+            </li>
+            @endif
+            @if($canManageStaffAward)
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('staff-award.campaigns') ? 'active' : '' }}" href="{{ route('staff-award.campaigns') }}"><i class="fa-solid fa-sliders me-2"></i>Campaigns</a>
+            </li>
+            @endif
+            @if($canViewStaffAwardResults)
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('staff-award.results') ? 'active' : '' }}" href="{{ route('staff-award.results') }}"><i class="fa-solid fa-ranking-star me-2"></i>Results</a>
             </li>
             @endif
         </ul>

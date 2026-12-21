@@ -72,6 +72,9 @@ use App\Livewire\Procurement\PurchaseRequisitions;
 use App\Livewire\Setup\Approvalconfigurations;
 use App\Livewire\Setup\Location\Index;
 use App\Livewire\Setup\TicketCategories;
+use App\Livewire\StaffAward\ManageCampaigns as StaffAwardCampaigns;
+use App\Livewire\StaffAward\Results as StaffAwardResults;
+use App\Livewire\StaffAward\Vote as StaffAwardVote;
 use App\Livewire\StorageAndSupply\PhysicalCount;
 use App\Livewire\Tickets\CreateTicket;
 use App\Livewire\Tickets\TicketDashboard;
@@ -315,6 +318,13 @@ Route::prefix('engineering')->middleware('auth')->name('engineering.')->group(fu
     Route::get('/reports/individual-kpi', Engineering\Reports\IndividualKpi::class)->name('reports.kpi');
 
     Route::get('/setup', Engineering\Setup::class)->name('setup');
+});
+
+// Employee of the Year (Mtumishi Bora wa Mwaka); each component checks its own permission
+Route::prefix('staff-award')->middleware('auth')->name('staff-award.')->group(function () {
+    Route::get('/', StaffAwardVote::class)->name('vote');
+    Route::get('campaigns', StaffAwardCampaigns::class)->name('campaigns');
+    Route::get('results', StaffAwardResults::class)->name('results');
 });
 
 Route::prefix('performance')->middleware('auth')->group(function () {

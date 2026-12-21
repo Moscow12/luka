@@ -9,9 +9,12 @@ use App\Observers\DepartmentChatObserver;
 use App\Observers\EmployeeChatObserver;
 use App\Services\Leave\LeaveApprovalChain;
 use App\Support\RecordUsage;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,6 +36,14 @@ class AppServiceProvider extends ServiceProvider
         // Department chat channels follow HR records
         Employee::observe(EmployeeChatObserver::class);
         departments::observe(DepartmentChatObserver::class);
+
+        // Employee of the Year ballot submissions: 5 a minute per user (per IP if signed out).
+        // Ballots are submitted through a Livewire action, which applies this limiter itself.
+        RateLimiter::for('staff-award-vote', function (Request $request) {
+            $userId = $request->user()?->id;
+
+            return Limit::perMinute(5)->by($userId ? 'user:'.$userId : 'ip:'.$request->ip());
+        });
 
         // Super admin bypasses all authorization checks
         Gate::before(function (User $user, string $ability) {
