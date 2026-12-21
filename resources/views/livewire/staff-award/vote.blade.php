@@ -89,18 +89,57 @@
                     @error('nomineeId')
                         <div class="alert alert-danger py-2 small" role="alert"><i class="fa-solid fa-circle-exclamation me-1"></i>{{ $message }}</div>
                     @enderror
-                    <div class="row g-2" role="radiogroup">
-                        @foreach($nominees as $nominee)
-                            <div class="col-md-6 col-lg-4" wire:key="nominee-{{ $nominee->id }}">
-                                <label class="border rounded p-2 d-flex align-items-start gap-2 h-100 {{ $nomineeId === $nominee->id ? 'border-primary bg-primary-subtle' : '' }}" style="cursor: pointer;">
-                                    <input type="radio" class="form-check-input mt-1" name="nominee" value="{{ $nominee->id }}" wire:model.live="nomineeId">
-                                    <span>
-                                        <span class="fw-semibold d-block">{{ $nominee->display_name_snapshot }}</span>
-                                        <span class="small text-muted">{{ $nominee->department_snapshot ?? '—' }}</span>
-                                    </span>
-                                </label>
+                    @php($pickedNominee = $nomineeId ? $nominees->firstWhere('id', $nomineeId) : null)
+                    <div x-data="{
+                            q: '',
+                            visibleCount() {
+                                const q = this.q.trim().toLowerCase();
+                                return [...this.$refs.list.querySelectorAll('[data-search]')].filter(el => el.dataset.search.includes(q)).length;
+                            },
+                        }">
+                        @if($pickedNominee)
+                            {{-- One nominee chosen: show it alone, with a way back to the list --}}
+                            <div class="border border-primary bg-primary-subtle rounded p-3 d-flex align-items-center gap-3">
+                                <i class="fa-solid fa-circle-check fa-lg text-primary"></i>
+                                <div class="flex-grow-1">
+                                    <div class="fw-semibold">{{ $pickedNominee->display_name_snapshot }}</div>
+                                    <div class="small text-muted">{{ $pickedNominee->department_snapshot ?? '—' }}</div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary" wire:click="$set('nomineeId', null)">
+                                    <i class="fa-solid fa-arrow-right-arrow-left me-1"></i>Badilisha
+                                </button>
                             </div>
-                        @endforeach
+                        @elseif($nominees->isEmpty())
+                            <div class="text-muted small">Hakuna mtumishi aliyependekezwa katika kampeni hii.</div>
+                        @else
+                            <div class="input-group mb-2">
+                                <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                                <input type="search" class="form-control" x-model="q" @keydown.escape.prevent="q = ''" @keydown.enter.prevent
+                                       placeholder="Tafuta kwa jina au idara..." aria-label="Tafuta mtumishi" autocomplete="off">
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <span x-text="visibleCount()">{{ $nominees->count() }}</span> kati ya {{ $nominees->count() }} watumishi
+                            </div>
+                            <div class="border rounded overflow-auto" style="max-height: 340px;" role="radiogroup" aria-label="Orodha ya watumishi" x-ref="list">
+                                @foreach($nominees as $nominee)
+                                    {{-- Filter on a plain wrapper: Bootstrap's d-flex is !important and would beat x-show's display:none --}}
+                                    <div wire:key="nominee-{{ $nominee->id }}"
+                                         data-search="{{ mb_strtolower($nominee->display_name_snapshot.' '.$nominee->department_snapshot) }}"
+                                         x-show="$el.dataset.search.includes(q.trim().toLowerCase())">
+                                        <label class="d-flex align-items-center gap-2 px-3 py-2 border-bottom m-0" style="cursor: pointer;">
+                                            <input type="radio" class="form-check-input m-0 flex-shrink-0" name="nominee" value="{{ $nominee->id }}" wire:model.live="nomineeId">
+                                            <span class="flex-grow-1">
+                                                <span class="fw-semibold d-block">{{ $nominee->display_name_snapshot }}</span>
+                                                <span class="small text-muted">{{ $nominee->department_snapshot ?? '—' }}</span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                @endforeach
+                                <div class="text-center text-muted small py-4" x-show="visibleCount() === 0" style="display: none;">
+                                    <i class="fa-solid fa-user-slash me-1"></i>Hakuna mtumishi anayelingana na "<span x-text="q"></span>"
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
