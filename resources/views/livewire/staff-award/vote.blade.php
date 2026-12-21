@@ -120,7 +120,7 @@
                             <div class="small text-muted mb-2">
                                 <span x-text="visibleCount()">{{ $nominees->count() }}</span> kati ya {{ $nominees->count() }} watumishi
                             </div>
-                            <div class="border rounded overflow-auto" style="max-height: 340px;" role="radiogroup" aria-label="Orodha ya watumishi" x-ref="list">
+                            <div class="border rounded" style="max-height: 320px; overflow-y: auto !important; overscroll-behavior: contain; scrollbar-gutter: stable;" role="radiogroup" aria-label="Orodha ya watumishi" x-ref="list">
                                 @foreach($nominees as $nominee)
                                     {{-- Filter on a plain wrapper: Bootstrap's d-flex is !important and would beat x-show's display:none --}}
                                     <div wire:key="nominee-{{ $nominee->id }}"
