@@ -31,7 +31,7 @@
                 <div class="small text-muted">
                     <div><strong>Kampeni:</strong> {{ $campaign->title }}</div>
                     <div><strong>Namba ya risiti:</strong> <code>{{ $ballot->receipt_no }}</code></div>
-                    <div><strong>Tarehe ya kupiga kura:</strong> {{ $ballot->submitted_at->format('d M Y, H:i') }}</div>
+                    <div><strong>Tarehe ya kupiga kura:</strong> {{ \App\Support\StaffAward\LocalTime::show($ballot->submitted_at, 'd M Y, H:i') }}</div>
                 </div>
                 <div class="alert alert-light border small mt-4 mb-0 text-start">
                     <i class="fa-solid fa-lock me-1"></i>Tayari umeshapiga kura katika kampeni hii. Kura moja tu inaruhusiwa kwa kila mtumishi.
@@ -44,7 +44,7 @@
                 <h6 class="mb-2">{{ $campaign->title }}</h6>
                 <div class="alert alert-warning mb-0" role="alert">
                     <i class="fa-solid fa-circle-info me-1"></i>{{ $blocked }}
-                    <div class="small mt-1">Voting window: {{ $campaign->starts_at->format('d M Y H:i') }} – {{ $campaign->ends_at->format('d M Y H:i') }}</div>
+                    <div class="small mt-1">Voting window: {{ \App\Support\StaffAward\LocalTime::show($campaign->starts_at, 'd M Y H:i') }} – {{ \App\Support\StaffAward\LocalTime::show($campaign->ends_at, 'd M Y H:i') }}</div>
                 </div>
             </div>
         </div>
@@ -58,7 +58,7 @@
                 <div class="card-body">
                     <h5 class="mb-1">{{ $campaign->title }}</h5>
                     <div class="small text-muted mb-2">
-                        <i class="fa-regular fa-clock me-1"></i>Mwisho wa kupiga kura: <strong>{{ $campaign->ends_at->format('d M Y, H:i') }}</strong>
+                        <i class="fa-regular fa-clock me-1"></i>Mwisho wa kupiga kura: <strong>{{ \App\Support\StaffAward\LocalTime::show($campaign->ends_at, 'd M Y, H:i') }}</strong>
                     </div>
                     @if($campaign->instructions)
                         <p class="mb-0" style="white-space: pre-line;">{{ $campaign->instructions }}</p>

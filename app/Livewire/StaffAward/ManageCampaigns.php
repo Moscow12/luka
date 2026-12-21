@@ -7,6 +7,7 @@ use App\Models\StaffAward\Campaign;
 use App\Models\StaffAward\Criterion;
 use App\Models\StaffAward\Nominee;
 use App\Services\StaffAward\BallotService;
+use App\Support\StaffAward\LocalTime;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -94,9 +95,11 @@ class ManageCampaigns extends Component
         $this->title = $campaign?->title ?? 'Mtumishi Bora wa Mwaka '.now()->year;
         $this->instructions = $campaign?->instructions
             ?? 'Kila mtumishi anatakiwa kumpendekeza mtumishi mmoja anayemwona anastahili kuwa Mtumishi Bora wa Mwaka kwa kuzingatia vigezo vifuatavyo.';
-        $this->startsAt = $campaign?->starts_at?->format('Y-m-d\TH:i') ?? now()->startOfDay()->format('Y-m-d\TH:i');
-        $this->endsAt = $campaign?->ends_at?->format('Y-m-d\TH:i') ?? now()->addWeeks(2)->endOfDay()->format('Y-m-d\TH:i');
-        $this->resultsVisibleAt = $campaign?->results_visible_at?->format('Y-m-d\TH:i') ?? '';
+        // Form fields are in hospital local time; storage is UTC
+        $localNow = now(LocalTime::zone());
+        $this->startsAt = $campaign ? LocalTime::toInput($campaign->starts_at) : $localNow->copy()->startOfDay()->format('Y-m-d\TH:i');
+        $this->endsAt = $campaign ? LocalTime::toInput($campaign->ends_at) : $localNow->copy()->addWeeks(2)->endOfDay()->format('Y-m-d\TH:i');
+        $this->resultsVisibleAt = LocalTime::toInput($campaign?->results_visible_at);
         $this->allowSelfVoting = (bool) ($campaign?->allow_self_voting ?? false);
         $this->showCampaignModal = true;
     }
@@ -117,9 +120,9 @@ class ManageCampaigns extends Component
         $data = [
             'title' => trim($this->title),
             'instructions' => trim((string) $this->instructions) ?: null,
-            'starts_at' => $this->startsAt,
-            'ends_at' => $this->endsAt,
-            'results_visible_at' => $this->resultsVisibleAt ?: null,
+            'starts_at' => LocalTime::fromInput($this->startsAt),
+            'ends_at' => LocalTime::fromInput($this->endsAt),
+            'results_visible_at' => LocalTime::fromInput($this->resultsVisibleAt ?: null),
         ];
 
         if ($this->editingId) {

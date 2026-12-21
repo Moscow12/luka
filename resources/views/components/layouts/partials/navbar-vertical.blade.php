@@ -403,7 +403,7 @@
             <span class="nav-icon">
                 <i class="fa-solid fa-award"></i>
             </span>
-            <span class="text">Employee of the Year</span>
+            <span class="text">Vote Station</span>
         </a>
         <ul class="dropdown-menu flex-column {{ request()->routeIs($staffAwardRoutes) ? 'show' : '' }}">
             @if($canVoteStaffAward)

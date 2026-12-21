@@ -40,7 +40,7 @@
                                 <span class="badge bg-{{ $statusBadge[$c->status] }}">{{ ucfirst($c->status) }}</span>
                             </div>
                             <div class="small {{ $campaign?->id === $c->id ? '' : 'text-muted' }}">
-                                {{ $c->starts_at->format('d M Y') }} – {{ $c->ends_at->format('d M Y') }} · {{ $c->nominees_count }} nominees · {{ $c->ballots_count }} ballots
+                                {{ \App\Support\StaffAward\LocalTime::show($c->starts_at, 'd M Y') }} – {{ \App\Support\StaffAward\LocalTime::show($c->ends_at, 'd M Y') }} · {{ $c->nominees_count }} nominees · {{ $c->ballots_count }} ballots
                             </div>
                         </button>
                     @empty
@@ -59,8 +59,8 @@
                             <div>
                                 <h5 class="mb-1">{{ $campaign->title }} <span class="badge bg-{{ $statusBadge[$campaign->status] }} align-middle">{{ ucfirst($campaign->status) }}</span></h5>
                                 <div class="small text-muted">
-                                    Voting: {{ $campaign->starts_at->format('d M Y H:i') }} – {{ $campaign->ends_at->format('d M Y H:i') }}<br>
-                                    Results visible: {{ $campaign->results_visible_at ? $campaign->results_visible_at->format('d M Y H:i') : 'immediately to authorized management' }}<br>
+                                    Voting: {{ \App\Support\StaffAward\LocalTime::show($campaign->starts_at, 'd M Y H:i') }} – {{ \App\Support\StaffAward\LocalTime::show($campaign->ends_at, 'd M Y H:i') }}<br>
+                                    Results visible: {{ $campaign->results_visible_at ? \App\Support\StaffAward\LocalTime::show($campaign->results_visible_at, 'd M Y H:i') : 'immediately to authorized management' }}<br>
                                     Self-voting: {{ $campaign->allow_self_voting ? 'allowed' : 'not allowed' }}
                                 </div>
                             </div>
@@ -284,6 +284,7 @@
                                 @error('resultsVisibleAt') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                         </div>
+                        <div class="form-text mt-n2 mb-3"><i class="fa-regular fa-clock me-1"></i>All times are local time ({{ \App\Support\StaffAward\LocalTime::zone() }}).</div>
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="allowSelfVoting" wire:model="allowSelfVoting"
                                    @disabled($editingId && $campaign && ! $campaign->isEditable())>

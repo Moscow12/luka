@@ -24,7 +24,7 @@
         <div class="card shadow-sm">
             <div class="card-body text-center py-5">
                 <i class="fa-solid fa-hourglass-half fa-2x text-muted mb-3"></i>
-                <p class="mb-1">Results for <strong>{{ $campaign->title }}</strong> are released on {{ $campaign->results_visible_at->format('d M Y, H:i') }}.</p>
+                <p class="mb-1">Results for <strong>{{ $campaign->title }}</strong> are released on {{ \App\Support\StaffAward\LocalTime::show($campaign->results_visible_at, 'd M Y, H:i') }}.</p>
                 <p class="small text-muted mb-0">{{ $totalBallots }} ballot(s) received so far.</p>
             </div>
         </div>
