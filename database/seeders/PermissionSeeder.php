@@ -6,6 +6,7 @@ use App\Models\Permission;
 use App\Models\PermissionCategory;
 use App\Models\Role;
 use Illuminate\Database\Seeder;
+use Spatie\Permission\PermissionRegistrar;
 
 class PermissionSeeder extends Seeder
 {
@@ -139,14 +140,17 @@ class PermissionSeeder extends Seeder
         ];
 
         foreach ($permissions as $categoryName => $categoryPermissions) {
-            // Create or find the category
-            $category = PermissionCategory::firstOrCreate(
+            // Find the category (bringing it back if it was soft-deleted) or create it
+            $category = PermissionCategory::withTrashed()->firstOrCreate(
                 ['name' => $categoryName]
             );
+            if ($category->trashed()) {
+                $category->restore();
+            }
 
-            // Create permissions for this category
+            // Create each permission, or update its description and category if it already exists
             foreach ($categoryPermissions as $permissionData) {
-                Permission::firstOrCreate(
+                Permission::updateOrCreate(
                     [
                         'name' => $permissionData['name'],
                         'guard_name' => 'web',
@@ -158,6 +162,9 @@ class PermissionSeeder extends Seeder
                 );
             }
         }
+
+        // Spatie caches permissions; drop the cache so updated rows take effect immediately
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $this->command->info('Permissions seeded successfully!');
         $this->command->table(
