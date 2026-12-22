@@ -40,6 +40,15 @@
     $canManageStaffAward = $isSuperAdmin || ($user?->can('manage-staff-award') ?? false);
     $canViewStaffAwardResults = $isSuperAdmin || ($user?->can('view-staff-award-results') ?? false);
     $canVoteStaffAward = $hasEmployeeRecord && \App\Services\StaffAward\BallotService::canVote($user);
+    // Vote badge: open campaigns in their voting window that I have not voted in yet
+    $pendingVoteCount = 0;
+    if ($canVoteStaffAward) {
+        $voterEmployeeId = \App\Models\Employee::where('user_id', $user->id)->value('id');
+        $pendingVoteCount = \App\Models\StaffAward\Campaign::where('status', 'open')
+            ->where('starts_at', '<=', now())->where('ends_at', '>=', now())
+            ->whereDoesntHave('ballots', fn ($q) => $q->where('voter_employee_id', $voterEmployeeId))
+            ->count();
+    }
     $contractRoutes = ['contracts.list', 'contracts.create', 'contracts.*'];
     $chopRoutes = ['chop.budget.requests', 'chop.reporting', 'chop.director.review', 'chop.activities', 'chop.cost.analysis', 'chop.monitoring', 'chop.settings', 'chop.*'];
     $setupRoutes = ['setup.index', 'setup.location', 'setup.finances', 'setup.vendors', 'setup.approvalconfig', 'setup.assetconfig', 'setup.termination-reasons', 'setup.*'];
@@ -396,6 +405,13 @@
     </li>
     @endif
 
+    @if($pendingVoteCount > 0)
+    <style>
+        @keyframes vote-blink { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .25; transform: scale(.9); } }
+        .vote-blink-badge { animation: vote-blink 1.2s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .vote-blink-badge { animation: none; } }
+    </style>
+    @endif
     <!-- Employee of the Year: every staff member votes; HR/management manage and see results -->
     @if($canVoteStaffAward || $canManageStaffAward || $canViewStaffAwardResults)
     <li class="nav-item dropdown {{ request()->routeIs($staffAwardRoutes) ? 'show' : '' }}">
@@ -404,11 +420,14 @@
                 <i class="fa-solid fa-award"></i>
             </span>
             <span class="text">Vote Station</span>
+            @if($pendingVoteCount > 0)
+                <span class="badge bg-danger rounded-pill ms-auto vote-blink-badge" title="Voting is open — cast your vote">{{ $pendingVoteCount }}</span>
+            @endif
         </a>
         <ul class="dropdown-menu flex-column {{ request()->routeIs($staffAwardRoutes) ? 'show' : '' }}">
             @if($canVoteStaffAward)
             <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('staff-award.vote') ? 'active' : '' }}" href="{{ route('staff-award.vote') }}"><i class="fa-solid fa-check-to-slot me-2"></i>Vote</a>
+                <a class="nav-link {{ request()->routeIs('staff-award.vote') ? 'active' : '' }}" href="{{ route('staff-award.vote') }}"><i class="fa-solid fa-check-to-slot me-2"></i>Vote @if($pendingVoteCount > 0)<span class="badge bg-danger rounded-pill ms-1 vote-blink-badge">New</span>@endif</a>
             </li>
             @endif
             @if($canManageStaffAward)
