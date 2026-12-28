@@ -482,6 +482,9 @@
                 <a class="nav-link {{ request()->routeIs('fp.attendance') ? 'active' : '' }}" href="{{ route('fp.attendance') }}"><i class="fa-solid fa-clock"></i> Staff Check In/Out</a>
             </li>
             <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('hr.attendance.report') ? 'active' : '' }}" href="{{ route('hr.attendance.report') }}"><i class="fa-solid fa-chart-column"></i> Attendance Report</a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('attendance.uploadcheckin') ? 'active' : '' }}" href="{{ route('attendance.uploadcheckin') }}"><i class="fa-solid fa-file-arrow-up"></i> Upload Check In Data</a>
             </li>
             <li class="nav-item">

@@ -21,6 +21,7 @@ use App\Livewire\Contracts\ContractDetails;
 use App\Livewire\Contracts\ContractForm;
 use App\Livewire\Contracts\ManageContracts;
 use App\Livewire\Engineering;
+use App\Livewire\Hr\Attendance\Attendancereport;
 use App\Livewire\Hr\Attendance\Checkindata;
 use App\Livewire\Hr\Attendance\Fpdevices;
 use App\Livewire\Hr\Attendance\Managefpattendance;
@@ -179,6 +180,7 @@ Route::prefix('hr')->middleware('auth')->group(function () {
     Route::get('/attendance/managefpattendance', Managefpattendance::class)->name('fp.attendance');
     Route::get('/attendance/managefpusers', Managefpusers::class)->name('managefpusers');
     Route::get('/attendance/fpdevices', Fpdevices::class)->name('fp.devices');
+    Route::get('/attendance/report', Attendancereport::class)->name('hr.attendance.report');
     // upload checkin excel
     Route::get('/attendance/uploadcheckin', Checkindata::class)->name('attendance.uploadcheckin');
 
