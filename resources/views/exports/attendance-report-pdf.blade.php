@@ -30,7 +30,7 @@
     <table>
         <thead>
             <tr>
-                <th>#</th><th class="left">Full Name</th><th>FP ID</th><th>Phone</th><th class="left">Department</th>
+                <th>#</th><th class="left">Full Name</th><th>FP ID</th><th>Phone</th><th class="left">Department</th><th class="left">Shifts (days)</th>
                 <th>Days Attended</th><th>Expected Days</th><th>Hours</th><th>Late</th><th>Absent</th><th>On Leave</th>
                 <th>Days Attended %</th><th>Avg Hours / Day</th>
             </tr>
@@ -43,12 +43,13 @@
                     <td>{{ $row['fpid'] ?? '-' }}</td>
                     <td>{{ $row['phone'] ?: '-' }}</td>
                     <td class="left">{{ $row['department'] }}</td>
+                    <td class="left">{{ \App\Exports\AttendanceReportExport::counts($row['shifts']) }}</td>
                     <td>{{ $row['days_attended'] ?? '-' }}</td>
                     <td>{{ $row['expected_days'] ?? '-' }}</td>
                     <td>{{ $row['hours'] ?? '-' }}</td>
                     <td>{{ $row['late'] ?? '-' }}</td>
                     <td>{{ $row['absent'] ?? '-' }}</td>
-                    <td>{{ $row['leave'] }}</td>
+                    <td>{{ $row['leave'] }}@if($row['leave'])<br>{{ \App\Exports\AttendanceReportExport::counts($row['leave_types']) }}@endif</td>
                     <td>{{ $row['percent'] === null ? '-' : $row['percent'].'%' }}</td>
                     <td>{{ $row['avg_hours'] ?? '-' }}</td>
                 </tr>

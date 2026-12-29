@@ -23,7 +23,7 @@ class AttendanceReportExport extends DefaultValueBinder implements FromArray, Sh
         $headings = [
             '#', 'Full Name', 'Fingerprint ID', 'Phone Number', 'Department', 'Designation', 'Title',
             'Days Attended', 'Expected Days', 'Hours Attended', 'Late', 'Absent', 'On Leave',
-            'Days Attended %', 'Average Hours / Day',
+            'Days Attended %', 'Average Hours / Day', 'Leave Types', 'Shifts',
         ];
 
         return [
@@ -32,9 +32,15 @@ class AttendanceReportExport extends DefaultValueBinder implements FromArray, Sh
             ...$this->rows->values()->map(fn ($row, $i) => [
                 $i + 1, $row['name'], $row['fpid'], $row['phone'], $row['department'], $row['designation'], $row['title'],
                 $row['days_attended'], $row['expected_days'], $row['hours'], $row['late'], $row['absent'], $row['leave'],
-                $row['percent'], $row['avg_hours'],
+                $row['percent'], $row['avg_hours'], self::counts($row['leave_types']), self::counts($row['shifts']),
             ])->all(),
         ];
+    }
+
+    /** ["Annual Leave" => 3] becomes "Annual Leave: 3" */
+    public static function counts(array $counts): string
+    {
+        return implode(', ', array_map(fn ($name, $days) => "{$name}: {$days}", array_keys($counts), $counts));
     }
 
     /** Text stays text: keeps leading zeros in phone numbers and never evaluates a name as a formula. */
@@ -56,7 +62,7 @@ class AttendanceReportExport extends DefaultValueBinder implements FromArray, Sh
 
     public function styles(Worksheet $sheet): array
     {
-        $sheet->mergeCells('A1:O1');
+        $sheet->mergeCells('A1:Q1');
         $sheet->freezePane('C3');
 
         return [

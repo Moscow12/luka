@@ -143,6 +143,7 @@
                                 <td>
                                     <div class="fw-semibold">{{ $row['name'] }}</div>
                                     <small class="text-muted">{{ collect([$row['department'], $row['designation'], $row['title']])->filter()->unique()->join(' · ') }}</small>
+                                    <small class="d-block text-muted">{{ \App\Exports\AttendanceReportExport::counts($row['shifts']) }}</small>
                                 </td>
                                 <td>{{ $row['fpid'] ?? '–' }}</td>
                                 <td>{{ $row['phone'] ?: '–' }}</td>
@@ -155,7 +156,12 @@
                                 <td class="text-end">{{ $row['hours'] === null ? '–' : number_format($row['hours'], 1) }}</td>
                                 <td class="text-end">{{ $row['late'] ?? '–' }}</td>
                                 <td class="text-end">{{ $row['absent'] ?? '–' }}</td>
-                                <td class="text-end">{{ $row['leave'] }}</td>
+                                <td class="text-end">
+                                    {{ $row['leave'] }}
+                                    @foreach($row['leave_types'] as $type => $days)
+                                        <small class="d-block text-muted">{{ $type }}: {{ $days }}</small>
+                                    @endforeach
+                                </td>
                                 <td class="text-end">
                                     @if($row['percent'] === null)
                                         –

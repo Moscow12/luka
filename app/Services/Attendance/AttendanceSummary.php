@@ -14,7 +14,10 @@ use Illuminate\Support\Collection;
 /**
  * Per-employee attendance totals for a period, derived from raw fingerprint punches.
  *
- * - Scheduled day: a rostered shift, or Mon-Fri when the employee has no roster that day.
+ * - Scheduled day: the assigned roster shift, or the default shift Mon-Fri when the employee
+ *   has no roster that day.
+ * - On leave: every calendar day of approved leave of any type, as the leave module counts it,
+ *   unless the employee came to work that day.
  * - Absent: a scheduled day with no punch and no approved leave. Days without a punch from
  *   anyone (holiday / data not uploaded), days before hiring, and today are never absences.
  * - Attendance %: scheduled days attended / (scheduled days attended + absent). Leave is
@@ -29,7 +32,7 @@ class AttendanceSummary
     /** Punches this close to a rostered overnight shift belong to that shift. */
     private const OVERNIGHT_MARGIN = 4 * 3600;
 
-    private const DEFAULT_SHIFT = ['start' => '08:00:00', 'end' => '17:00:00', 'grace' => 15, 'off' => false];
+    private const DEFAULT_SHIFT = ['name' => 'Default Shift', 'start' => '08:00:00', 'end' => '17:00:00', 'grace' => 15, 'off' => false];
 
     /**
      * @param  array{department?: ?string, designation?: ?string, title?: ?string, search?: ?string}  $filters
@@ -107,15 +110,24 @@ class AttendanceSummary
 
         $attended = $scheduledAttended = $late = $absent = $leave = $incomplete = $workedDays = 0;
         $seconds = 0;
+        $leaveTypes = $shiftDays = [];
 
         foreach ($dates as $date) {
             $shift = $rosters[$date] ?? null;
             $scheduled = $shift ? ! $shift['off'] : date('N', strtotime($date)) < 6;
             $manual = $days[$date]['status'] ?? null;
             $times = $days[$date]['times'] ?? [];
+            $leaveType = $this->leaveType($date, $leaves);
 
-            if ($manual === 'On Leave') {
+            if ($shift || $scheduled) {
+                $name = ($shift ?? $default)['name'];
+                $shiftDays[$name] = ($shiftDays[$name] ?? 0) + 1;
+            }
+
+            if ($manual === 'On Leave' || ($leaveType && ! $times && ! $manual)) {
                 $leave++;
+                $leaveType ??= 'Unspecified';
+                $leaveTypes[$leaveType] = ($leaveTypes[$leaveType] ?? 0) + 1;
 
                 continue;
             }
@@ -147,13 +159,7 @@ class AttendanceSummary
                 continue;
             }
 
-            if (! $scheduled) {
-                continue;
-            }
-
-            if ($this->onLeave($date, $leaves)) {
-                $leave++;
-            } elseif ($date < $today && isset($dataDates[$date]) && (! $hired || $date >= $hired)) {
+            if ($scheduled && $date < $today && isset($dataDates[$date]) && (! $hired || $date >= $hired)) {
                 $absent++;
             }
         }
@@ -170,6 +176,8 @@ class AttendanceSummary
             'late' => $linked ? $late : null,
             'absent' => $linked ? $absent : null,
             'leave' => $leave,
+            'leave_types' => $leaveTypes,
+            'shifts' => $shiftDays,
             'percent' => $linked && $expected > 0 ? round($scheduledAttended / $expected * 100, 1) : null,
             'avg_hours' => $workedDays > 0 ? round($seconds / 3600 / $workedDays, 1) : null,
         ];
@@ -234,15 +242,15 @@ class AttendanceSummary
         return $shift['end'] > $shift['start'] ? $end : strtotime('+1 day', $end);
     }
 
-    private function onLeave(string $date, array $leaves): bool
+    private function leaveType(string $date, array $leaves): ?string
     {
-        foreach ($leaves as [$start, $end]) {
+        foreach ($leaves as [$start, $end, $type]) {
             if ($date >= $start && $date <= $end) {
-                return true;
+                return $type;
             }
         }
 
-        return false;
+        return null;
     }
 
     /** @return array<string, array<string, array{times: int[], status?: string}>> keyed by fingerprint ID, then date */
@@ -305,18 +313,36 @@ class AttendanceSummary
         return $result;
     }
 
-    /** @return array<string, array<int, array{0: string, 1: string}>> approved leave ranges by employee */
+    /**
+     * Approved leave of every type, including types that have since been deleted.
+     *
+     * The leave module saves end_date as the day the employee returns (start + days),
+     * so the last day of leave comes from the approved number of days.
+     *
+     * @return array<string, array<int, array{0: string, 1: string, 2: string}>> [first day, last day, type] by employee
+     */
     private function leaves(Collection $employees, string $from, string $to): array
     {
         return Employeeleaves::query()->toBase()
+            ->leftJoin('leaves', 'leaves.id', '=', 'employeeleaves.leave_id')
             ->whereIn('employee_id', $employees->pluck('id'))
-            ->whereIn('status', ['approved', 'Approved'])
-            ->whereNull('deleted_at')
+            ->whereIn('employeeleaves.status', ['approved', 'Approved'])
+            ->whereNull('employeeleaves.deleted_at')
             ->whereDate('start_date', '<=', $to)
             ->whereDate('end_date', '>=', $from)
-            ->get(['employee_id', 'start_date', 'end_date'])
+            ->orderBy('start_date')
+            ->get(['employee_id', 'start_date', 'end_date', 'employeeleaves.days', 'leaves.name'])
             ->groupBy('employee_id')
-            ->map(fn ($rows) => $rows->map(fn ($r) => [substr($r->start_date, 0, 10), substr($r->end_date, 0, 10)])->all())
+            ->map(fn ($rows) => $rows->map(function ($r) {
+                $start = substr($r->start_date, 0, 10);
+                $end = substr($r->end_date, 0, 10);
+
+                return [
+                    $start,
+                    (int) $r->days > 0 ? min($end, $this->shiftDate($start, (int) $r->days - 1)) : $end,
+                    $r->name ?? 'Unspecified',
+                ];
+            })->all())
             ->all();
     }
 
@@ -342,6 +368,7 @@ class AttendanceSummary
         }
 
         return [
+            'name' => $shift->name,
             'start' => date('H:i:s', strtotime($shift->start_time)),
             'end' => date('H:i:s', strtotime($shift->end_time)),
             'grace' => (int) $grace,
