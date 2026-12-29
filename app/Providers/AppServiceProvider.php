@@ -58,6 +58,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(MigrationsEnded::class, fn () => RecordUsage::flush());
 
         // Without this gate the log viewer is open to everyone outside production
-        Gate::define('viewLogViewer', fn (User $user) => $user->isSuperAdmin());
+        Gate::define('viewLogViewer', fn (User $user) => $user->can('manage-error-logs'));
+
+        // Deleting log files destroys evidence: super admins only (allowed by Gate::before above)
+        Gate::define('deleteLogFile', fn (User $user) => false);
+        Gate::define('deleteLogFolder', fn (User $user) => false);
     }
 }
