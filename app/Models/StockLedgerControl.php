@@ -31,6 +31,22 @@ class StockLedgerControl extends Model
         'qty' => 'integer',
     ];
 
+    /** Last movement of an item in a store; its post_balance is the stock on hand. */
+    public static function latestFor(string $itemId, ?string $storeId): ?self
+    {
+        return static::where('item_id', $itemId)
+            ->where('department_store_id', $storeId)
+            ->orderByDesc('movement_date')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id') // ids are time ordered: settles movements within one second
+            ->first();
+    }
+
+    public static function balance(string $itemId, ?string $storeId): int
+    {
+        return static::latestFor($itemId, $storeId)?->post_balance ?? 0;
+    }
+
     public function item()
     {
         return $this->belongsTo(products::class, 'item_id');

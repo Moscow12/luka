@@ -81,7 +81,7 @@
     <!-- Modal -->
     <div class="modal fade @if($showModal) show d-block @endif" tabindex="-1"
         @if($showModal) style="background: rgba(0,0,0,0.5);" @endif>
-        <div class="modal-dialog modal-lg">
+        <div class="modal-dialog modal-xl modal-fullscreen-lg-down">
             <div class="modal-content">
                 <form wire:submit.prevent="save">
                     <div class="modal-header">
@@ -95,7 +95,7 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label>Department Store</label>
-                                <select class="form-select" wire:model="department_store_id" @if($modalMode === 'view') disabled @endif>
+                                <select class="form-select" wire:model.live="department_store_id" @if($modalMode === 'view') disabled @endif>
                                     <option value="">-- Select Store --</option>
                                     @foreach($departmentStores as $store)
                                         <option value="{{ $store->id }}">{{ $store->name }}</option>
@@ -111,19 +111,43 @@
                         </div>
 
                         @if($modalMode === 'create')
-                            <div class="mb-3">
-                                <button type="button" class="btn btn-outline-primary btn-sm" wire:click="loadStockableItems">
-                                    <i class="fa-solid fa-list"></i> Load Stockable Items
-                                </button>
+                            <div class="row g-3 mb-3 align-items-end">
+                                <div class="col-md-6">
+                                    <label for="count-category">Category</label>
+                                    <select id="count-category" class="form-select" wire:model.live="category_id">
+                                        <option value="">All Categories</option>
+                                        @foreach($categories as $category)
+                                            <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-6 d-flex align-items-center gap-3">
+                                    <button type="button" class="btn btn-outline-primary" wire:click="loadStockableItems" wire:loading.attr="disabled">
+                                        <i class="fa-solid fa-list"></i> Load Stockable Items
+                                    </button>
+                                    @if(count($lines))
+                                        <small class="text-muted">Showing {{ $visibleLines->count() }} of {{ count($lines) }} loaded items</small>
+                                    @endif
+                                </div>
                             </div>
                         @endif
 
                         @if(count($lines))
-                            <div class="table-responsive">
-                                <table class="table table-sm table-bordered">
-                                    <thead>
+                            <div class="mb-3">
+                                <label for="count-item-search">Search Item</label>
+                                <input type="search" id="count-item-search" class="form-control" autocomplete="off"
+                                    wire:model.live.debounce.300ms="itemSearch" wire:keydown.enter.prevent
+                                    placeholder="Search loaded items by name, code or barcode">
+                            </div>
+                        @endif
+
+                        @if($visibleLines->isNotEmpty())
+                            <div class="table-responsive mb-3" style="max-height: 55vh; overflow-y: auto;">
+                                <table class="table table-sm table-bordered mb-0">
+                                    <thead class="table-light" style="position: sticky; top: 0; z-index: 1;">
                                         <tr>
                                             <th>Item</th>
+                                            <th>Category</th>
                                             <th>Unit</th>
                                             <th>System Qty</th>
                                             <th>Counted Qty</th>
@@ -132,9 +156,10 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @foreach($lines as $index => $line)
-                                            <tr>
-                                                <td>{{ $line['name'] }}</td>
+                                        @foreach($visibleLines as $index => $line)
+                                            <tr wire:key="count-line-{{ $line['item_id'] }}">
+                                                <td>{{ $line['name'] }} <small class="text-muted">{{ $line['code'] }}</small></td>
+                                                <td>{{ $line['category'] ?? '-' }}</td>
                                                 <td>{{ $line['unit'] }}</td>
                                                 <td>{{ $line['system_qty'] }}</td>
                                                 <td style="min-width:110px">
@@ -146,7 +171,7 @@
                                                     @endif
                                                 </td>
                                                 <td>
-                                                    @if(!is_null($line['counted_qty']))
+                                                    @if(is_numeric($line['counted_qty']))
                                                         @php $variance = $line['counted_qty'] - $line['system_qty']; @endphp
                                                         <span class="{{ $variance == 0 ? 'text-muted' : ($variance > 0 ? 'text-success' : 'text-danger') }}">
                                                             {{ $variance > 0 ? '+' : '' }}{{ $variance }}
@@ -168,8 +193,16 @@
                                     </tbody>
                                 </table>
                             </div>
+                        @elseif(count($lines) && trim($itemSearch) !== '')
+                            <p class="text-muted">No loaded items match your search.</p>
                         @elseif($modalMode === 'create')
-                            <p class="text-muted">Select a department store then load stockable items to begin counting.</p>
+                            <p class="text-muted">
+                                @if(count($lines))
+                                    No items from this category are loaded yet. Click Load Stockable Items to add them to the count.
+                                @else
+                                    Select a department store and, if needed, a category, then load stockable items to begin counting.
+                                @endif
+                            </p>
                         @endif
 
                         @if($modalMode === 'create')

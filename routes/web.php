@@ -76,7 +76,9 @@ use App\Livewire\Setup\TicketCategories;
 use App\Livewire\StaffAward\ManageCampaigns as StaffAwardCampaigns;
 use App\Livewire\StaffAward\Results as StaffAwardResults;
 use App\Livewire\StaffAward\Vote as StaffAwardVote;
+use App\Livewire\StorageAndSupply\IssueProducts;
 use App\Livewire\StorageAndSupply\PhysicalCount;
+use App\Livewire\StorageAndSupply\StockLedger;
 use App\Livewire\Tickets\CreateTicket;
 use App\Livewire\Tickets\TicketDashboard;
 use App\Livewire\Tickets\TicketList;
@@ -359,5 +361,7 @@ Route::prefix('performance')->middleware('auth')->group(function () {
 Route::prefix('supply')->middleware('auth')->group(function () {
     // Route::get('purchase-orders', App\Livewire\Supply\PurchaseOrders::class)->name('supply.purchase.orders');
     Route::get('physical-count', PhysicalCount::class)->name('supply.physical.count');
+    Route::get('issue-products', IssueProducts::class)->middleware('can:view-procurement')->name('supply.issue.products');
+    Route::get('stock-ledger', StockLedger::class)->middleware('can:view-procurement')->name('supply.stock.ledger');
     // Route::get('inventory-reports', App\Livewire\Supply\InventoryReports::class)->name('supply.inventory.reports');
 });

@@ -243,6 +243,12 @@
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('supply.physical.count') ? 'active' : '' }}" href="{{ route('supply.physical.count') }}"><i class="fa-solid fa-clipboard-list"></i> Physical Stock Count</a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('supply.issue.products') ? 'active' : '' }}" href="{{ route('supply.issue.products') }}"><i class="fa-solid fa-dolly"></i> Issue Products</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('supply.stock.ledger') ? 'active' : '' }}" href="{{ route('supply.stock.ledger') }}"><i class="fa-solid fa-book"></i> Stock Ledger Report</a>
+            </li>
             @if($isSuperAdmin || $user?->can('approve-procurement'))
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('procurement.orders.approve') ? 'active' : '' }}" href="{{ route('procurement.orders.approve') }}">

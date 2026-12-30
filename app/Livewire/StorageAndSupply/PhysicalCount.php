@@ -5,10 +5,12 @@ namespace App\Livewire\StorageAndSupply;
 use App\Models\DepartmentStore;
 use App\Models\PhysicalCount as ModelsPhysicalCount;
 use App\Models\PhysicalCountItem;
+use App\Models\productcategory;
 use App\Models\products as Product;
 use App\Models\StockLedgerControl;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Component;
 
 class PhysicalCount extends Component
@@ -24,6 +26,12 @@ class PhysicalCount extends Component
     public $count_date;
 
     public $remarks;
+
+    /** Category to load and show in the modal; empty means all. */
+    public $category_id = '';
+
+    /** Narrows the loaded items shown in the modal; all of them are still saved. */
+    public $itemSearch = '';
 
     public $lines = [];
 
@@ -65,45 +73,60 @@ class PhysicalCount extends Component
         $this->count_date = now()->toDateString();
         $this->department_store_id = null;
         $this->remarks = null;
+        $this->category_id = '';
+        $this->itemSearch = '';
         $this->lines = [];
         $this->count_id = null;
         $this->showModal = true;
     }
 
+    /** System quantities belong to the store, so refresh them and keep what was counted. */
+    public function updatedDepartmentStoreId()
+    {
+        if ($this->modalMode !== 'create') {
+            return;
+        }
+
+        foreach ($this->lines as $index => $line) {
+            $this->lines[$index]['system_qty'] = $this->currentBalance($line['item_id'], $this->department_store_id);
+        }
+    }
+
+    /** Add the stockable items of the chosen category, keeping lines already loaded. */
     public function loadStockableItems()
     {
         $this->validate([
             'department_store_id' => ['required', 'exists:department_stores,id'],
         ]);
 
-        $items = Product::where('status', 'active')
+        $items = Product::with('category')
+            ->where('status', 'active')
             ->where('track_stock', true)
+            ->when($this->category_id, fn ($query) => $query->where('product_category_id', $this->category_id))
+            ->whereNotIn('id', array_column($this->lines, 'item_id'))
             ->orderBy('name')
             ->get();
 
-        $this->lines = $items->map(function ($item) {
-            $systemQty = $this->currentBalance($item->id, $this->department_store_id);
-
-            return [
+        // Append only: the inputs are bound to line indexes, which must not shift
+        foreach ($items as $item) {
+            $this->lines[] = [
                 'item_id' => $item->id,
                 'name' => $item->name,
+                'code' => $item->code,
+                'barcode' => $item->barcode,
+                'category_id' => $item->product_category_id,
+                'category' => $item->category?->name,
                 'unit' => $item->unit,
-                'system_qty' => $systemQty,
+                'system_qty' => $this->currentBalance($item->id, $this->department_store_id),
                 'counted_qty' => null,
                 'remarks' => null,
             ];
-        })->toArray();
+        }
     }
 
     protected function currentBalance($itemId, $departmentStoreId)
     {
-        $last = StockLedgerControl::where('item_id', $itemId)
-            ->where('department_store_id', $departmentStoreId)
-            ->orderByDesc('movement_date')
-            ->orderByDesc('created_at')
-            ->first();
-
-        return $last ? (int) $last->post_balance : 0;
+        return StockLedgerControl::balance($itemId, $departmentStoreId);
     }
 
     public function save()
@@ -143,16 +166,22 @@ class PhysicalCount extends Component
 
     public function view($id)
     {
-        $count = ModelsPhysicalCount::with(['departmentStore', 'items.item', 'addedBy', 'approvedBy'])->findOrFail($id);
+        $count = ModelsPhysicalCount::with(['departmentStore', 'items.item.category', 'addedBy', 'approvedBy'])->findOrFail($id);
         $this->count_id = $count->id;
         $this->department_store_id = $count->department_store_id;
         $this->count_date = $count->count_date->toDateString();
         $this->remarks = $count->remarks;
         $this->modalMode = 'view';
+        $this->category_id = '';
+        $this->itemSearch = '';
         $this->lines = $count->items->map(function ($line) {
             return [
                 'item_id' => $line->item_id,
                 'name' => $line->item->name,
+                'code' => $line->item->code,
+                'barcode' => $line->item->barcode,
+                'category_id' => $line->item->product_category_id,
+                'category' => $line->item->category?->name,
                 'unit' => $line->item->unit,
                 'system_qty' => $line->system_qty,
                 'counted_qty' => $line->counted_qty,
@@ -216,6 +245,21 @@ class PhysicalCount extends Component
 
     public function render()
     {
-        return view('livewire.storage-and-supply.physical-count');
+        $creating = $this->showModal && $this->modalMode === 'create';
+
+        return view('livewire.storage-and-supply.physical-count', [
+            'categories' => $creating
+                ? productcategory::whereHas('products', fn ($query) => $query->where('status', 'active')->where('track_stock', true))
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                : collect(),
+            // Keys are kept because the inputs are bound to them
+            'visibleLines' => collect($this->lines)
+                ->when($this->category_id, fn ($lines) => $lines->where('category_id', $this->category_id))
+                ->when(trim($this->itemSearch) !== '', fn ($lines) => $lines->filter(
+                    fn ($line) => Str::contains($line['name'].' '.$line['code'].' '.$line['barcode'], trim($this->itemSearch), true)
+                ))
+                ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE),
+        ]);
     }
 }
