@@ -5,6 +5,8 @@ namespace App\Livewire\Setup\Products;
 use App\Models\productcategory as ProductCategoryModel;
 use App\Models\products as ProductModel;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -250,6 +252,20 @@ class Productcategory extends Component
 
         $this->showProductModal = false;
         $this->resetProductForm();
+    }
+
+    #[On('products-imported')]
+    public function productsImported(int $imported, int $skipped = 0): void
+    {
+        $this->activeTab = 'products';
+        $this->searchProduct = '';
+        $this->resetPage('productsPage');
+
+        $message = $imported.' '.Str::plural('product', $imported).' imported successfully.';
+        if ($skipped > 0) {
+            $message .= ' '.$skipped.' '.Str::plural('row', $skipped).' with errors skipped.';
+        }
+        session()->flash('success', $message);
     }
 
     // Delete Methods

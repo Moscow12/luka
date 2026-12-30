@@ -203,10 +203,16 @@
                             <h5 class="mb-1">Products</h5>
                             <p class="text-muted mb-0">Manage your product catalog and inventory items</p>
                         </div>
-                        <button class="btn btn-success d-flex align-items-center gap-2" wire:click="openProductModal">
-                            <i class="fa-solid fa-plus"></i>
-                            Add Product
-                        </button>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-success d-flex align-items-center gap-2" wire:click="$dispatch('open-product-import')">
+                                <i class="fa-solid fa-file-import"></i>
+                                Import Products
+                            </button>
+                            <button class="btn btn-success d-flex align-items-center gap-2" wire:click="openProductModal">
+                                <i class="fa-solid fa-plus"></i>
+                                Add Product
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Search -->
@@ -651,6 +657,9 @@
         </div>
     </div>
     @endif
+
+    {{-- Product Import Modal --}}
+    <livewire:setup.products.importproducts />
 
     {{-- Delete Confirmation Modal --}}
     @if($confirmingDelete)
